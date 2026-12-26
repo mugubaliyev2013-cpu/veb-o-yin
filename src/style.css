@@ -1,0 +1,175 @@
+:root { --bg:#141a24; --accent:#ffc928; --red:#e04b3a; --text:#f2f5fa; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+#game { position: fixed; inset: 0; }
+#game canvas { display: block; cursor: crosshair; }
+.hidden { display: none !important; }
+
+#hud { position: fixed; inset: 0; pointer-events: none; }
+.hud-top { position: absolute; top: 16px; left: 16px; display: flex; gap: 12px; }
+.stat { background: rgba(10,14,22,.65); border-left: 4px solid var(--accent); padding: 6px 14px; border-radius: 6px; }
+.stat span { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; opacity: .7; }
+.stat b { font-size: 24px; }
+.hud-bottom { position: absolute; left: 16px; bottom: 16px; display: flex; align-items: flex-end; gap: 16px; }
+.hpbar { position: relative; width: 260px; height: 28px; background: rgba(10,14,22,.7); border-radius: 6px; overflow: hidden; border: 2px solid #000; }
+#hpfill { height: 100%; width: 100%; background: linear-gradient(#5be06a, #2fa843); transition: width .15s; }
+#hptxt { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; text-shadow: 0 1px 2px #000; }
+.ammo { background: rgba(10,14,22,.65); padding: 6px 14px; border-radius: 6px; font-size: 18px; }
+.ammo b { font-size: 28px; color: var(--accent); }
+#banner { position: absolute; top: 22%; width: 100%; text-align: center; font-size: 56px; font-weight: 900;
+  color: var(--accent); text-shadow: 0 4px 0 #000, 0 0 24px rgba(0,0,0,.6); opacity: 0; transition: opacity .3s; letter-spacing: .04em; }
+#banner.show { opacity: 1; }
+#hurt { position: absolute; inset: 0; box-shadow: inset 0 0 140px 40px rgba(224,40,30,.85); opacity: 0; transition: opacity .35s; }
+#hurt.on { opacity: 1; transition: none; }
+
+.overlay { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  gap: 14px; background: rgba(12,16,24,.9); text-align: center; padding: max(20px, env(safe-area-inset-top)) 20px 28px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.overlay > :first-child { margin-top: auto; }
+.overlay > :last-child { margin-bottom: auto; }
+.overlay h1 { font-size: 54px; color: var(--accent); letter-spacing: .04em; text-shadow: 0 4px 0 #000; }
+.overlay h2 { font-size: 30px; }
+.overlay p { max-width: 520px; opacity: .85; }
+.overlay ul { list-style: none; display: grid; gap: 8px; margin: 6px 0 10px; }
+kbd { background: #2a3445; border: 1px solid #46536b; border-bottom-width: 3px; border-radius: 5px; padding: 1px 8px; font-size: 14px; }
+button { background: var(--accent); color: #1a1a1a; border: 0; border-bottom: 5px solid #b78d00; border-radius: 8px;
+  padding: 12px 34px; font-size: 20px; font-weight: 800; cursor: pointer; }
+button:hover { filter: brightness(1.08); }
+button:active { transform: translateY(3px); border-bottom-width: 2px; }
+.progress { width: 280px; height: 14px; background: #263044; border-radius: 8px; overflow: hidden; }
+#progfill { height: 100%; width: 0; background: var(--accent); transition: width .15s; }
+
+/* ---------- onlayn menyu ---------- */
+.field { display: grid; gap: 6px; text-align: left; width: min(320px, 90vw); }
+.field span { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; opacity: .7; }
+input { background: #1d2636; color: var(--text); border: 2px solid #3a4760; border-radius: 8px; padding: 11px 14px; font-size: 18px; outline: none; }
+input:focus { border-color: var(--accent); }
+.code-input { text-align: center; font-size: 30px; font-weight: 800; letter-spacing: .3em; text-transform: uppercase; }
+.menu-btns { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 4px; }
+.menu-btns button { min-width: 260px; }
+button.alt { background: #34415a; color: var(--text); border-bottom-color: #232d40; }
+button:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+.warn { color: #ffd37a; font-size: 14px; }
+.err { color: #ff8a7a; font-weight: 600; }
+.small { font-size: 13px; opacity: .65; }
+code { background: #2a3445; padding: 1px 6px; border-radius: 4px; }
+.help { font-size: 14px; opacity: .8; margin-top: 8px; }
+.code-box { font-size: 64px; font-weight: 900; letter-spacing: .25em; padding: 8px 8px 8px 30px; color: var(--accent);
+  background: #1d2636; border: 3px dashed #46536b; border-radius: 12px; cursor: pointer; user-select: all; }
+.lobby-list { display: grid; gap: 6px; width: min(320px, 90vw); }
+.lobby-row { display: flex; justify-content: space-between; align-items: center; background: #1d2636; padding: 9px 14px; border-radius: 8px; font-weight: 600; }
+.lobby-row em { font-style: normal; font-size: 11px; background: var(--accent); color: #1a1a1a; padding: 2px 8px; border-radius: 10px; font-weight: 800; text-transform: uppercase; }
+.progress div { height: 100%; background: var(--accent); transition: width .15s; }
+
+/* ---------- jamoa (HUD) ---------- */
+.team { position: absolute; top: 16px; right: 16px; display: grid; gap: 6px; background: rgba(10,14,22,.65); padding: 10px 12px; border-radius: 8px; min-width: 190px; }
+.mate { display: grid; grid-template-columns: 10px 1fr 70px; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.dot { width: 10px; height: 10px; border-radius: 50%; }
+.mname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mbar { height: 8px; background: #263044; border-radius: 4px; overflow: hidden; }
+.mbar div { height: 100%; transition: width .15s; }
+
+
+/* ---------- umumiy mobil sozlamalar ---------- */
+html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+#game, #game canvas { touch-action: none; }
+#hud { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#hud button, .joy { pointer-events: auto; }
+
+/* ---------- tanga, boss, tanaffus ---------- */
+.stat.coin { border-left-color: #ffd23f; }
+.stat.coin b { color: #ffd23f; }
+.bossbar { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); width: min(420px, 46vw); text-align: center; }
+.bossname { font-weight: 900; letter-spacing: .12em; color: #ff6a55; text-shadow: 0 2px 0 #000; font-size: 15px; margin-bottom: 4px; }
+.bossfill { height: 16px; background: rgba(10,14,22,.8); border: 2px solid #000; border-radius: 8px; overflow: hidden; }
+.bossfill div { height: 100%; background: linear-gradient(#ff6a55, #c0281a); transition: width .15s; }
+.breakbar { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px;
+  background: rgba(10,14,22,.75); padding: 6px 14px; border-radius: 8px; font-size: 15px; white-space: nowrap; }
+.breakbar b { color: var(--accent); }
+button.mini { padding: 5px 14px; font-size: 14px; border-bottom-width: 3px; border-radius: 6px; }
+
+/* ---------- qurol paneli ---------- */
+.weapons { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; max-width: 60vw; }
+.slot { position: relative; background: rgba(10,14,22,.75); color: var(--text); border: 2px solid #3a4760; border-bottom-width: 2px;
+  border-radius: 8px; padding: 6px 10px 6px 22px; font-size: 13px; font-weight: 700; }
+.slot i { position: absolute; left: 7px; top: 6px; font-style: normal; font-size: 11px; opacity: .6; }
+.slot.on { border-color: var(--accent); color: var(--accent); background: rgba(40,34,10,.85); }
+.slot:active { transform: none; }
+
+/* ---------- do'kon ---------- */
+.shop-top { font-size: 18px; }
+.shop-top b { color: var(--accent); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; width: min(900px, 96vw); }
+.card { background: #1d2636; border: 2px solid #34415a; border-radius: 12px; padding: 14px; display: grid; gap: 10px; text-align: left; align-content: space-between; }
+.card.eq { border-color: var(--accent); }
+.card-name { font-weight: 800; font-size: 17px; }
+.card-stats { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; opacity: .85; }
+.card-stats b { color: var(--accent); }
+.card button { width: 100%; padding: 9px 10px; font-size: 15px; }
+
+/* ---------- sensorli boshqaruv ---------- */
+.joy { position: absolute; left: max(26px, env(safe-area-inset-left)); bottom: max(26px, env(safe-area-inset-bottom)); width: 132px; height: 132px; border-radius: 50%;
+  background: rgba(255,255,255,.08); border: 3px solid rgba(255,255,255,.3); touch-action: none; display: grid; place-items: center; }
+.joy-knob { width: 58px; height: 58px; border-radius: 50%; background: rgba(255,255,255,.4); border: 3px solid rgba(255,255,255,.7); pointer-events: none; }
+.tbtns { position: absolute; right: max(26px, env(safe-area-inset-right)); bottom: max(26px, env(safe-area-inset-bottom)); pointer-events: none; }
+.tb { position: absolute; border-radius: 50%; border: 3px solid rgba(255,255,255,.5); background: rgba(255,255,255,.14); color: #fff;
+  font-weight: 900; touch-action: none; pointer-events: auto; padding: 0; box-shadow: none; }
+.tb:active { transform: none; filter: brightness(1.4); }
+.tb.fire { right: 0; bottom: 0; width: 104px; height: 104px; font-size: 22px; background: rgba(224,75,58,.45); border-color: rgba(255,140,120,.9); }
+.tb.small { width: 54px; height: 54px; font-size: 18px; }
+.tb.small:nth-child(1) { right: 118px; bottom: 6px; }
+.tb.small:nth-child(2) { right: 62px; bottom: 116px; }
+
+/* HUD sensorli ekranda */
+#hud.touch .weapons { bottom: 8px; max-width: 46vw; }
+#hud.touch .slot { padding: 4px 8px 4px 18px; font-size: 11px; }
+#hud.touch .slot i { left: 5px; top: 5px; font-size: 9px; }
+#hud.touch .hud-bottom { left: 50%; transform: translateX(-50%); bottom: 54px; }
+#hud.touch .hpbar { width: 170px; height: 22px; }
+#hud.touch .ammo { padding: 3px 10px; font-size: 14px; }
+#hud.touch .ammo b { font-size: 20px; }
+#hud.touch .team { transform-origin: top right; transform: scale(.85); }
+
+.portrait-hint { display: none; color: #ffd37a; font-size: 14px; }
+
+/* ---------- kichik / yotiq telefon ---------- */
+@media (max-width: 700px), (max-height: 520px) {
+  .stat { padding: 3px 9px; }
+  .stat b { font-size: 18px; }
+  .stat span { font-size: 9px; }
+  .hud-top { top: 8px; left: max(10px, env(safe-area-inset-left)); gap: 6px; }
+  .team { top: 8px; right: max(10px, env(safe-area-inset-right)); min-width: 150px; padding: 6px 8px; }
+  .bossbar, .breakbar { top: 52px; }
+  .hide-sm { display: none; }
+  #banner { font-size: 32px; top: 18%; }
+  .overlay h1 { font-size: 36px; }
+  .overlay h2 { font-size: 24px; }
+  .code-box { font-size: 40px; padding-left: 22px; }
+  .tb.fire { width: 92px; height: 92px; }
+  .joy { width: 118px; height: 118px; }
+}
+@media (max-height: 520px) {
+  .overlay { gap: 8px; padding-top: 10px; }
+  .help { font-size: 12px; margin-top: 2px; }
+  .cards { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+  .card { padding: 9px; gap: 6px; }
+  .card-name { font-size: 14px; }
+  button { padding: 9px 22px; font-size: 17px; }
+  .menu-btns button { min-width: 220px; }
+}
+/* tik (portret) telefon */
+@media (orientation: portrait) and (pointer: coarse) {
+  .portrait-hint { display: block; }
+  #hud.touch .hud-bottom { left: max(10px, env(safe-area-inset-left)); transform: none; top: 52px; bottom: auto; }
+  #hud.touch .weapons { max-width: 96vw; bottom: 170px; }
+  .bossbar, .breakbar { top: 96px; width: min(420px, 90vw); }
+  .team { top: 52px; }
+}
+
+.okmsg { color: #7be08a; font-weight: 700; max-width: 520px; }
+button.link { background: none; border: 0; color: #9fb3d6; font-size: 15px; font-weight: 600; padding: 6px 10px; text-decoration: underline; }
+button.link:active { transform: none; }
+
+.build { font-size: 12px; opacity: .45; }
+
+.modes { max-width: 340px; opacity: .6; }
